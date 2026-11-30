@@ -109,13 +109,16 @@ jobs:
 
       - name: Setup shaderc
         run: |
-          $ProgressPreference = 'SilentlyContinue'
-          $url = ((Invoke-WebRequest -UseBasicParsing -Uri "https://storage.googleapis.com/shaderc/badges/build_link_windows_vs2019_release.html").Content | Select-String -Pattern 'url=(.*)"').Matches.Groups[1].Value
-          Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile .\shaderc.zip
-          Expand-Archive -LiteralPath "shaderc.zip" -DestinationPath "."
-          cp "./install/*" "./${{ env.dep_folder }}" -Force -Recurse
-          rm "./install" -r -force
-
+          $ErrorActionPreference = 'Stop'
+          $sdk = 'C:\VulkanSDK'
+          Get-ChildItem "$sdk\Lib" -Filter 'shaderc*' | Select-Object Name, Length
+          New-Item -ItemType Directory -Force -Path .\deps\include, .\deps\lib, .\deps\bin | Out-Null
+          Copy-Item "$sdk\Include\shaderc" .\deps\include\ -Recurse -Force
+          Copy-Item "$sdk\Lib\shaderc_combined.lib" .\deps\lib\ -Force
+          Copy-Item "$sdk\Lib\shaderc_shared.lib" .\deps\lib\ -Force -ErrorAction SilentlyContinue
+          Copy-Item "$sdk\Bin\shaderc_shared.dll" .\deps\bin\ -Force -ErrorAction SilentlyContinue
+          Copy-Item "$sdk\Bin\glslc.exe" .\deps\bin\ -Force -ErrorAction SilentlyContinue
+          Get-ChildItem .\deps -Recurse -Filter '*shaderc*' | Select-Object FullName
       - name: Make build directory
         run: |
           mkdir build
