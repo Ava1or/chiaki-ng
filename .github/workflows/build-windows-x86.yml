@@ -204,6 +204,12 @@ jobs:
           cp "${{ github.workspace }}\${{ env.dep_folder }}\bin\shaderc_shared.dll" chiaki-ng-Win
           cp "${{ github.workspace }}\${{ env.dep_folder }}\bin\spirv-cross-c-shared.dll" chiaki-ng-Win
           windeployqt.exe --no-translations --qmldir=gui\src\qml --release chiaki-ng-Win\chiaki.exe
+          Get-ChildItem "${env:VCPKG_INSTALLED_DIR}\x64-windows\bin" -Filter *.dll | Where-Object { $_.Name -ne 'vulkan-1.dll' } | Copy-Item -Destination chiaki-ng-Win -Force
+          Get-ChildItem "D:\a\chiaki-ng\chiaki-ng\deps\bin" -Filter *.dll | Copy-Item -Destination chiaki-ng-Win -Force
+          $have = Get-ChildItem chiaki-ng-Win -Recurse -Filter *.dll | ForEach-Object { $_.Name.ToLower() }
+          $need = @()
+          Get-ChildItem chiaki-ng-Win -Recurse -Include *.dll,*.exe | ForEach-Object { $out = & dumpbin /dependents $_.FullName 2>$null; foreach ($l in $out) { if ($l -match '^\s+(\S+\.dll)\s*$') { $need += $Matches[1].ToLower() } } }
+          $need | Sort-Object -Unique | Where-Object { ($have -notcontains $_) -and (-not (Test-Path "C:\Windows\System32\$_")) -and ($_ -notlike 'api-ms-*') -and ($_ -notlike 'ext-ms-*') } | ForEach-Object { Write-Host "MISSING: $_" }
 
       - name: Package chiaki-ng
         run: |
