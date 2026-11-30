@@ -176,6 +176,11 @@ jobs:
 
       - name: Prepare Qt deployment package
         run: |
+          $ErrorActionPreference = 'Continue'
+          Write-Host "=== vcpkg bin DLLs ==="
+          Get-ChildItem "${env:VCPKG_INSTALLED_DIR}\x64-windows\bin" -Filter *.dll | ForEach-Object { $_.Name }
+          Write-Host "=== chiaki.exe dependents ==="
+          dumpbin /dependents build\gui\chiaki.exe
           mkdir chiaki-ng-Win
           cp build\gui\chiaki.exe chiaki-ng-Win
           cp build\third-party\cpp-steam-tools\cpp-steam-tools.dll chiaki-ng-Win
